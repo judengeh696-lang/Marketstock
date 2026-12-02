@@ -6,7 +6,7 @@ function reportRepository(db) {
       .prepare(
         `SELECT COUNT(DISTINCT s.id) AS sales_count,
                 COALESCE(SUM(si.quantity * si.unit_price), 0) AS revenue,
-                COALESCE(SUM(si.quantity * si.unit_price), 0) AS profit
+                COALESCE(SUM(si.quantity * (si.unit_price - si.unit_cost)), 0) AS profit
          FROM sales s
          JOIN sale_items si ON si.sale_id = s.id
          WHERE date(s.created_at, '+1 hours') = ?`
