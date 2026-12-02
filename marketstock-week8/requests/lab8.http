@@ -1,0 +1,72 @@
+@base = http://localhost:3000/api
+
+### 1. Log in as owner (send this first, the other requests reuse its token)
+# @name loginOwner
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "phone": "670000000", "password": "demo-owner" }
+
+### BUG 1 - low-stock list. Cooking oil has quantity 5 and minQuantity 5, so it MUST be listed (expected: Cooking oil and Salt)
+GET {{base}}/products?low=true
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+### BUG 2 - credit sale of 2 Rice (2 x 750 = 1500). Send it ONCE only.
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{
+  "paymentMethod": "credit",
+  "customer": { "name": "Mami Ngum", "phone": "670111222" },
+  "items": [{ "productId": 1, "quantity": 2 }]
+}
+
+### BUG 2 - read the customer balance (expected: 1500 after one credit sale of 1500)
+GET {{base}}/customers/1
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+### BUG 3 - cash sale of 3 Sugar (sell 900, buy 750): revenue 2700, profit should be 3 x 150 = 450
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{
+  "paymentMethod": "cash",
+  "items": [{ "productId": 4, "quantity": 3 }]
+}
+
+### BUG 3 - daily report (profit must be smaller than revenue)
+GET {{base}}/reports/daily
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+### Extra - not enough stock must give 409 and change nothing (transaction rolled back)
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{
+  "paymentMethod": "cash",
+  "items": [{ "productId": 3, "quantity": 99 }]
+}
+
+### Extra - invalid payment method must give 400
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{ "paymentMethod": "bitcoin", "items": [{ "productId": 1, "quantity": 1 }] }
+
+### Extra - PATCH from Week 7 (should succeed, then the abc one must give 400)
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{ "sellPrice": 750, "minQuantity": 10 }
+
+###
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{ "sellPrice": "abc" }
