@@ -1,0 +1,86 @@
+@base = http://localhost:3000/api
+
+
+### Login as owner
+# @name loginOwner
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "phone": "670000000", "password": "demo-owner" }
+
+### Login as seller
+# @name loginSeller
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "phone": "670000001", "password": "demo-seller" }
+
+###
+@ownerToken = {{loginOwner.response.body.token}}
+@sellerToken = {{loginSeller.response.body.token}}
+
+
+### List low-stock products
+GET {{base}}/products?low=true
+Authorization: Bearer {{token}}
+
+### Create a product
+POST {{base}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Sugar (1 kg)", "unit": "kg", "buyPrice": 750, "sellPrice": 900, "quantity": 20, "minQuantity": 5 }
+
+### Should fail with 400
+POST {{base}}/products
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Oil", "unit": "litre", "buyPrice": -5, "sellPrice": 1300 }
+
+### Update product (should succeed)
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "sellPrice": 950, "minQuantity": 8 }
+
+### PATCH should fail with 400
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "sellPrice": "abc" }
+
+
+### PATCH as assistant (should be 403)
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{assistantToken}}
+
+{ "sellPrice": 950 }
+
+
+### PATCH unknown id (should be 404)
+PATCH {{base}}/products/9999
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "sellPrice": 950 }
+
+
+### Login as seller
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "phone": "670000001", "password": "demo-seller" }
+
+### Login as assistant
+# @name loginAssistant
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "phone": "<assistant phone from seed.js>", "password": "demo-assistant" }
+
+###
+@assistantToken = {{loginAssistant.response.body.token}}
