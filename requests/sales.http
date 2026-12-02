@@ -1,0 +1,27 @@
+@base = http://localhost:3000/api
+@token = paste-token-from-login-here
+
+### Cash sale
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "items": [{ "productId": 1, "quantity": 1 }], "paymentMethod": "cash" }
+
+### Credit sale (customer balance goes up)
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "items": [{ "productId": 1, "quantity": 2 }], "paymentMethod": "credit", "customer": { "name": "Pa Ebai", "phone": "670111222" } }
+
+### Too much quantity, should fail with 409
+POST {{base}}/sales
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "items": [{ "productId": 1, "quantity": 99999 }], "paymentMethod": "cash" }
+
+### Daily report (owner only)
+GET {{base}}/sales/report?day=2026-12-02
+Authorization: Bearer {{token}}
