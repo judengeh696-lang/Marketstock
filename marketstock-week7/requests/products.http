@@ -1,6 +1,12 @@
 @base = http://localhost:3000/api
 
 
+### Should fail with 400
+PATCH {{base}}/products/1
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.token}}
+
+{ "sellPrice": "abc" }
 ### Login as owner
 # @name loginOwner
 POST {{base}}/auth/login
